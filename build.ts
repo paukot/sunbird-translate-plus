@@ -37,9 +37,25 @@ function formatBanner(m: Phoenix.Manifest): string {
   return `${lines.join("\n")}\n`;
 }
 
+interface ExternalEntry {
+  name: string;
+  description: string;
+  format: "js";
+  url: string;
+  sha256: string;
+  warning?: string;
+  platform?: Phoenix.PluginPlatform | readonly Phoenix.PluginPlatform[];
+}
+
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 const here = new URL(".", import.meta.url);
 const distDir = new URL("./dist/", import.meta.url);
 const outPath = new URL("./dist/translate-plus.js", import.meta.url);
+const externalPath = new URL("./dist/external.json", import.meta.url);
 
 Deno.mkdirSync(distDir, { recursive: true });
 
@@ -65,5 +81,23 @@ if (!result.success) {
 
 const js = new TextDecoder().decode(result.stdout);
 const out = `${formatBanner(manifest)}${js}`;
-Deno.writeTextFileSync(outPath, out);
-console.log(`Built ${outPath.pathname} (${out.length} bytes)`);
+const outBytes = new TextEncoder().encode(out);
+Deno.writeFileSync(outPath, outBytes);
+
+const entry: ExternalEntry = {
+  name: "translate-plus",
+  description: manifest.description,
+  format: "js",
+  url: "translate-plus.js",
+  sha256: await sha256Hex(outBytes),
+};
+if (manifest.warning) {
+  entry.warning = manifest.warning;
+}
+if (manifest.platform !== undefined) {
+  entry.platform = manifest.platform;
+}
+Deno.writeTextFileSync(externalPath, `${JSON.stringify([entry], null, 2)}\n`);
+
+console.log(`Built ${outPath.pathname} (${outBytes.length} bytes)`);
+console.log(`Built ${externalPath.pathname} (sha256: ${entry.sha256})`);

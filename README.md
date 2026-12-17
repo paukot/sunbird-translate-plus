@@ -14,10 +14,16 @@ Standalone TypeScript plugin for [Sunbird](https://github.com/sunbird-tools/sunb
 
 ## Install in Sunbird
 
-Install the built single-file bundle [dist/translate-plus.js](./dist/translate-plus.js):
+Open **Discord -> Settings -> Sunbird -> Plugins** and use one of these options (replace `<owner>/<repo>` with your GitHub fork or repository):
 
-1. Open **Discord -> Settings -> Sunbird -> Plugins**.
-2. Click **+ File** and choose `dist/translate-plus.js`, or click **+ URL** and paste the raw HTTPS URL to `dist/translate-plus.js` in this repository.
+- **+ URL (direct install):** Paste any of these links:
+  - Raw `main` bundle: `https://raw.githubusercontent.com/<owner>/<repo>/main/dist/translate-plus.js`
+  - GitHub file page (Sunbird converts `blob` links to raw automatically): `https://github.com/<owner>/<repo>/blob/main/dist/translate-plus.js`
+  - Tag-pinned bundle: `https://raw.githubusercontent.com/<owner>/<repo>/v0.4.0/dist/translate-plus.js`
+- **+ File:** Pick [dist/translate-plus.js](./dist/translate-plus.js) from a local clone.
+- **Custom plugin repository (auto-updates from GitHub Releases):** Add `<owner>/<repo>` as a plugin repository in Sunbird. Sunbird reads `external.json` from the latest GitHub Release and verifies `dist/translate-plus.js` against its SHA-256.
+
+> **Note:** GitHub Release asset links (`.../releases/latest/download/translate-plus.js`) are rejected by Sunbird's **+ URL** dialog because `github.com` URLs must use `/blob/` or `/raw/`. Use `raw.githubusercontent.com` or `/blob/` for **+ URL**, or add `<owner>/<repo>` as a custom plugin repository to pull from Releases.
 
 ## Sunbird Version Behavior (`v0.8.4` vs `v0.8.5+`)
 
@@ -72,7 +78,8 @@ node --check dist/translate-plus.js
 - [src/index.ts](./src/index.ts): Settings, UI registration (`addComposerButton`, `addMessageAction`, `addMessageAccessory`, `showFloatingPanel`/`openPage`), gateway listener, outgoing request hook, and `onUnload` cleanup.
 - [src/languages.ts](./src/languages.ts): Google and Kagi language tables, Kagi-to-Google code mapping, Settings option definitions, and language filter/lookup helpers.
 - [src/translate.ts](./src/translate.ts): Google and Kagi translation HTTP requests and fallback logic.
-- [build.ts](./build.ts): Bundles `src/index.ts` as an ES2023 IIFE with the `// @` banner into [dist/translate-plus.js](./dist/translate-plus.js).
+- [build.ts](./build.ts): Bundles `src/index.ts` as an ES2023 IIFE with the `// @` banner into [dist/translate-plus.js](./dist/translate-plus.js) and generates [dist/external.json](./dist/external.json) with its SHA-256.
+- [dist/external.json](./dist/external.json): Custom plugin repository manifest attached to releases for `<owner>/<repo>` updates.
 - [docs/sunbird-plugins.md](./docs/sunbird-plugins.md): Complete Sunbird JS/TS plugin authoring guide.
 - [docs/phoenix.d.ts](./docs/phoenix.d.ts): Full TypeScript declaration file for Sunbird's `phoenix` runtime API.
-- [.github/workflows/build.yml](./.github/workflows/build.yml): CI workflow that runs `deno task check`, `deno task build`, `node --check`, uploads `dist/translate-plus.js`, and attaches it to tagged GitHub releases.
+- [.github/workflows/build.yml](./.github/workflows/build.yml): CI workflow that runs `deno task check`, `deno task build`, `node --check`, verifies `dist/external.json`, uploads artifacts, and attaches `dist/translate-plus.js` and `dist/external.json` to tagged GitHub releases.

@@ -36,14 +36,31 @@ jobs:
       - name: Check JS syntax
         run: node --check dist/translate-plus.js
 
+      - name: Verify bundle headers and external.json
+        run: |
+          head -n 1 dist/translate-plus.js | grep -q '^// @description '
+          actual=$(sha256sum dist/translate-plus.js | awk '{print $1}')
+          node -e '
+            const fs = require("node:fs");
+            const data = JSON.parse(fs.readFileSync("dist/external.json", "utf8"));
+            if (!Array.isArray(data) || data.length !== 1) throw new Error("external.json must have 1 entry");
+            const [entry] = data;
+            if (entry.name !== "translate-plus" || entry.url !== "translate-plus.js") throw new Error("unexpected entry metadata");
+            if (entry.sha256 !== process.argv[1]) throw new Error(`sha256 mismatch: ${entry.sha256} !== ${process.argv[1]}`);
+          ' "$actual"
+
       - name: Upload built plugin artifact
         uses: actions/upload-artifact@v4
         with:
           name: translate-plus-plugin
-          path: dist/translate-plus.js
+          path: |
+            dist/translate-plus.js
+            dist/external.json
 
       - name: Attach bundle to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/translate-plus.js
+          files: |
+            dist/translate-plus.js
+            dist/external.json
