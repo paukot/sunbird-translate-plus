@@ -1,0 +1,49 @@
+name: Check and Build Plugin
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Typecheck TypeScript sources
+        run: deno task check
+
+      - name: Bundle dist/translate-plus.js
+        run: deno task build
+
+      - name: Check JS syntax
+        run: node --check dist/translate-plus.js
+
+      - name: Upload built plugin artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: translate-plus-plugin
+          path: dist/translate-plus.js
+
+      - name: Attach bundle to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/translate-plus.js

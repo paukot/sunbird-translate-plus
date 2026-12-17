@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "lib": ["es2023"]
+  },
+  "tasks": {
+    "check": "deno check manifest.ts src/index.ts build.ts",
+    "build": "deno run --allow-run --allow-read --allow-write build.ts"
+  }
+}
